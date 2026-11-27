@@ -1,0 +1,407 @@
+---
+title: "SF, LR AI (Saline, TRH, GnRH, CCK8): Bayesian regression of smoothed stretch forces"
+author: "Yaromir Kobikov <kobikov.yaromir@gmail.com>"
+date: "Date: `r format(Sys.time(), '%d/%m/%Y')`"
+output:
+  word_document: default
+  html_document:
+    toc: true
+    toc_float:
+      collapsed: false
+editor_options: 
+  chunk_output_type: inline
+---
+
+```{r setup, include=FALSE}
+
+source("../../BayesianPValue.R")
+
+```
+
+ # Read SF data 
+
+# Contra vs ipsi
+
+> **Stretch‑force experiments with symmetric peptide injections.**  
+> Force–distance curves from both hind limbs were recorded simultaneously after bilateral peptide injection.  
+> Mechanical work for each limb (WL, WR) was obtained by integrating a loess‑smoothed force curve (span = 0.4, family = "symmetric") over 0–10 mm stretch.  
+> Asymmetry was quantified as the work difference ΔW = WL − WR and the log‑ratio AI<sub>L/R</sub> = log₂(WL / WR).  
+
+```{r input}
+
+my.seed <- 20231103 # reproducible Bayessian fit
+my.span <- 0.4
+
+rds_folder_name <- "../../rds/sf/sf_0-2_LR_AI/"
+# rds_folder_name <- "../../rds/sf/sf_0-2_CI_AI/"
+
+dir.create(file.path(rds_folder_name), showWarnings = FALSE)
+
+load("../SF Sp 0-1 0.4-1 1-2 0-2 0.4-2 loess(symmetric span0.4)_rats.RData")
+rm(sf) # conserve memory, we do not need the raw data
+
+
+dta <- sf_LR_AI %>%
+# dta <- sf_CI_AI %>%
+  filter(dT %in% c("T_0_2")) %>%
+  rename(Time = Period) %>%
+  droplevels(.)
+
+```
+
+The median (bars) and 95% HPDCI (whiskers) for SF AI data points. __NOT__ the uncertainties estimated by Bayesian model.
+
+```{r plot_bars_hpdci_lr}
+
+myname <- "SF 0-2 span=0.4 drug, time"
+
+plt[["Saline, TRH, GnRH, CCK8, time"]] <- 
+  dta %>% 
+  group_by(Drug6, Time) %>% 
+  median_hdci(AI, .width = 0.95) %>%
+  ungroup() %>%
+  ggplot(aes(x=interaction(Time, sep=", ", drop=TRUE), y=AI, fill=Drug6)) + 
+    geom_bar(position=position_dodge(), stat="identity") +
+    geom_errorbar(aes(ymin=.lower, ymax=.upper),
+                  width=.2,   # Width of the error bars
+                  position=position_dodge(.9)) +
+    geom_hline(yintercept=0, linetype="dashed", color="black") +
+    theme(axis.text.x = element_text(angle = 30, hjust = 1)) +
+    labs(title=myname, x="Medians and 95% HDCI", y="AI")
+
+print(plt[["Saline, TRH, GnRH, CCK8, time"]])
+
+```
+
+# Analyse Saline, TRH, GnRH, CCK8, time
+
+The group sizes are (distinct rats only, same rats with different stimulation locations are counted as duplicates)
+
+```{r input2_pre, echo=FALSE}
+dta_pre <- dta %>% 
+  # filter(Time == '0min') %>% 
+  droplevels(.)
+
+d.sum <- dta_pre %>% 
+  arrange(Drug6, Time) %>% 
+  group_by(Drug6, Time) %>% 
+  summarise(rats = length(unique(RatID)) ) %>%
+  pivot_wider(names_from=c(Drug6), values_from=rats)
+
+d.sum %>% flextable %>% fontsize(part = "header", size = 9) %>% autofit
+
+```
+
+## SF AI: Bayesian regression, student family
+
+Prior predictive check
+
+
+```{r sf_check_prior_pre}
+
+std.prior <- brm(
+  data = dta_pre,
+  family = gaussian,
+  AI ~ 0 + Time:Drug6 + (1|RatID),
+  # prior = c(
+  #   prior(exponential(1),      class = "sd"),
+  #   prior(student_t(3, 0, 2.5), class = "sigma"),
+  #   prior(normal(0, 5),        class = "b")
+  # ),
+  
+  prior = c(prior(normal(0, 5), class = "sigma"),
+            prior(normal(0, 5), class = "sd"),
+            prior(normal(0, 20), class = "b")),
+  seed = my.seed, 
+  chains = my.cores, 
+  cores = my.cores, 
+  iter = 4e4,
+  sample_prior = "only",
+  file = paste0(rds_folder_name, "_check_prior_v2.rds"),
+  file_refit = "on_change"
+)
+
+
+cond_eff <- conditional_effects(std.prior,
+                                  "Drug6",
+                                  method="fitted",
+                                  conditions=make_conditions(dta, vars = c("Time"))
+                                )
+
+plt[["SF Saline, TRH, GnRH, CCK8, time prior check"]] <- plot(cond_eff,
+                                       points = TRUE,
+                                       point_args = list(width = 0.1, shape="o", col="red"),
+                                       plot=FALSE)[[1]] +
+                                  geom_hline(yintercept=0, linetype="dashed", color="black")
+
+set.seed(2)
+plt[["SF Saline, TRH, GnRH, CCK8, time prior pp_check"]] <- pp_check(std.prior, ndraws = 11)
+
+print(cond_eff[[1]])
+print(plt[["SF Saline, TRH, GnRH, CCK8, time prior check"]])
+print(plt[["SF Saline, TRH, GnRH, CCK8, time prior pp_check"]])
+
+```
+
+Model fit and QC:
+
+```{r sf_model_summary_pre, echo=FALSE, fig.width = 10}
+
+std.fit <-  update(std.prior, 
+                   sample_prior = "yes",
+                   # control = list(adapt_delta = 0.99),
+                   # control = list(max_treedepth = 15),
+                   seed = my.seed, 
+                   cores = my.cores,
+                   file = paste0(rds_folder_name, "model_summary_v2.rds"),
+                   file_refit = "on_change")
+summary(std.fit)
+
+print(plot(conditional_effects(std.fit), ask=FALSE, plot=FALSE))
+
+```
+
+## SF AI: MCMC conversion diagnostics
+
+Posterior predictive check
+
+```{r sf_MCMC_ppcheck_pre}
+
+set.seed(2) # reproducible pp_check
+
+plt[["SF Saline, TRH, GnRH, CCK8, time  pp_check"]] <- pp_check(std.fit, ndraws = 21)
+
+print(plt[["SF Saline, TRH, GnRH, CCK8, time pp_check"]])
+
+```
+
+Autocorrelations
+
+```{r sf_MCMC_ac_pre}
+
+plt[["SF Saline, TRH, GnRH, CCK8, time ac"]] <- stan_ac(std.fit$fit)
+
+print(plt[["SF Saline, TRH, GnRH, CCK8, time ac"]])
+
+```
+
+## SF AI: Estimated model marginals
+
+Estimated model medians +- 95% HPDCI (HPDCI = highest posterior density continuous interval) as a table:
+
+```{r sf_emm_pre}
+
+emm <- emmeans(std.fit, ~ Time*Drug6, regrid = "response", nesting=NULL)
+emm_show(emm)
+
+```
+
+Estimated model means as a median +- 95% HPDCI (HPDCI = highest posterior density continuous interval):
+
+```{r sf_emm2_pre, echo=FALSE, fig.width = 8}
+
+plt[["SF Saline, TRH, GnRH, CCK8, time emm"]] <- emm %>% emm_inorder %>%
+  ggplot(aes(x = interaction(Drug6, Time, sep=", ", drop=TRUE), y = .value, fill = Drug6)) %>%
+  my.stat_eye() +
+  geom_hline(yintercept=0, linetype="dashed", color="black") +
+  labs(title=myname, x="Estimated Marginal Medians and 95% HPDCI", y="AI")
+
+```
+
+```{r points_sf_emm2_pre, echo=FALSE, fig.width=8}
+
+plt[["SF Saline, TRH, GnRH, CCK8, time emm with Data Points"]] <- 
+  plt[["SF Saline, TRH, GnRH, CCK8, time emm"]] +
+    geom_point(
+      pch = 4,
+      position = position_jitterdodge(jitter.width = 0.9, jitter.height = 0, dodge.width = 0.9, seed = 2),
+      data = {
+        dta_pre %>%
+          group_by(RatID, Drug6, Time) %>%
+          summarise(.value = mean(AI), .groups = "drop")
+      },
+      aes(y=.value))
+
+print(plt[["SF Saline, TRH, GnRH, CCK8, time emm with Data Points"]])
+
+```
+
+The bar and whiskers plot:
+
+```{r sf_bar_whiskers_pre, echo=FALSE}
+
+plt[["SF Saline, TRH, GnRH, CCK8, time bar whiskers"]] <- emm %>% gather_emmeans_draws %>% 
+  median_hdci(.width = 0.95) %>% 
+  ungroup() %>%
+  ggplot(aes(x = interaction(Drug6, Time, sep=", ", drop=TRUE), y = .value, fill = Drug6)) + 
+    geom_bar(position=position_dodge(), aes(y=.value),stat="identity") +
+    geom_errorbar(aes(ymin=.lower, ymax=.upper),
+                  width=.2,   # Width of the error bars
+                  position=position_dodge(.9)) +
+    geom_hline(yintercept=0, linetype="dashed", color="black") +
+    theme(axis.text.x = element_text(angle = 30, hjust = 1)) +
+    labs(title=myname, x="Medians and 95% HDCI", y="AI")
+
+print(plt[["SF Saline, TRH, GnRH, CCK8, time bar whiskers"]])
+
+```
+
+The ccdinterval plot with same data as above bars and whiskers:
+
+```{r sf_ccdfinterval_pre, echo=FALSE}
+
+plt[["SF Saline, TRH, GnRH, CCK8, time ccdfinterval"]] <- emm %>% gather_emmeans_draws %>%
+  ggplot(aes(x = interaction(Drug6, Time, sep=", ", drop=TRUE), y = .value, fill = Drug6)) +
+  stat_ccdfinterval(point_interval = median_hdci, .width = 0.95,
+             shape = 16, point_color = "black", interval_color = "black", 
+             position="dodge", slab_color = NA) +
+    scale_fill_brewer(palette = "Set2") + 
+    scale_color_brewer(palette = "Dark2") +
+    theme(axis.text.x = element_text(angle = 30, hjust = 1)) +
+  # coord_cartesian(ylim = c(0, 15.5), expand=FALSE) +
+  geom_hline(yintercept=0, linetype="dashed", color="black") +
+  labs(title=myname, x="Estimated Marginal Medians and 95% HPDCI", y="AI")
+
+```
+
+```{r points_sf_ccdfinterval_pre, echo=FALSE, fig.width=8}
+
+plt[["SF Saline, TRH, GnRH, CCK8, time ccdfinterval with Data Points"]] <- 
+  plt[["SF Saline, TRH, GnRH, CCK8, time ccdfinterval"]] +
+    geom_point(
+      pch = 4,
+      position = position_jitterdodge(jitter.width = 0.9, jitter.height = 0, dodge.width = 0.9, seed = 2),
+      data = {
+        dta_pre %>%
+          group_by(RatID, Drug6, Time) %>%
+          summarise(.value = mean(AI), .groups = "drop")
+      },
+      aes(y=.value))
+
+print(plt[["SF Saline, TRH, GnRH, CCK8, time ccdfinterval with Data Points"]])
+
+```
+
+## SF AI: Contrasts by Time (trt.vs.ctrl1)
+
+Contrasts Saline, TRH, GnRH, CCK8, time as a table:
+
+```{r sf_contrasts_pre}
+
+emmc <- contrast(emm, simple = "Drug6", method = "trt.vs.ctrl1")
+emm_show(emmc)
+
+```
+
+Contrasts Saline, TRH, GnRH, CCK8, time as a median +- 95% HPDCI (HPDCI = highest posterior density continuous interval).
+
+```{r sf_by_pre, echo=FALSE, fig.width = 8}
+
+plt[["SF by time Saline, TRH, GnRH, CCK8"]] <- emmc %>% emm_inorder %>% 
+  ggplot(aes(x = interaction(contrast, Time, sep=", ", drop=TRUE), y = .value, fill = contrast)) %>%
+  my.stat_eye() +
+  geom_hline(yintercept=0, linetype="dashed", color="black") +
+  labs(title=myname, x="0-2 sec", y="AI, between groups and ctrl")
+
+print(plt[["SF by time Saline, TRH, GnRH, CCK8"]])
+
+```
+
+## SF AI: Contrasts by Time (revpairwise)
+
+Contrasts Saline, TRH, GnRH, CCK8, time as a table:
+
+```{r sf_contrasts_pre_2}
+
+emmc <- contrast(emm, simple = "Drug6", method = "revpairwise")
+emm_show(emmc)
+
+```
+
+Contrasts Saline, TRH, GnRH, CCK8, time as a median +- 95% HPDCI (HPDCI = highest posterior density continuous interval).
+
+```{r sf_by_pre_2, echo=FALSE, fig.width = 8}
+
+plt[["SF by time Saline, TRH, GnRH, CCK8 revpairwise"]] <- emmc %>% emm_inorder %>% 
+  ggplot(aes(x = interaction(contrast, Time, sep=", ", drop=TRUE), y = .value, fill = contrast)) %>%
+  my.stat_eye() +
+  geom_hline(yintercept=0, linetype="dashed", color="black") +
+  labs(title=myname, x="0-2 sec", y="AI, revpairwise")
+
+print(plt[["SF by time Saline, TRH, GnRH, CCK8 revpairwise"]])
+
+```
+## SF AI: Contrasts by Drug6 (trt.vs.ctrl1)
+
+Contrasts Saline, TRH, GnRH, CCK8, time as a table:
+
+```{r sf_contrasts_pre_3}
+
+emmc <- contrast(emm, simple = "Time", method = "trt.vs.ctrl1")
+emm_show(emmc)
+
+```
+
+Contrasts Saline, TRH, GnRH, CCK8, time as a median +- 95% HPDCI (HPDCI = highest posterior density continuous interval).
+
+```{r sf_by_pre_3, echo=FALSE, fig.width = 8}
+
+plt[["SF by time Saline, TRH, GnRH, CCK8 Drug6 trt.vs.ctrl1"]] <- emmc %>% emm_inorder %>% 
+  ggplot(aes(x = interaction(contrast, Drug6, sep=", ", drop=TRUE), y = .value, fill = contrast)) %>%
+  my.stat_eye() +
+  geom_hline(yintercept=0, linetype="dashed", color="black") +
+  labs(title=myname, x="0-2 sec", y="AI, between groups and ctrl")
+
+print(plt[["SF by time Saline, TRH, GnRH, CCK8 Drug6 trt.vs.ctrl1"]])
+
+```
+
+
+## SF AI: Contrasts by Drug6 (revpairwise)
+
+Contrasts Saline, TRH, GnRH, CCK8, time as a table:
+
+```{r sf_contrasts_pre_4}
+
+emmc <- contrast(emm, simple = "Time", method = "revpairwise")
+emm_show(emmc)
+
+```
+
+Contrasts Saline, TRH, GnRH, CCK8, time as a median +- 95% HPDCI (HPDCI = highest posterior density continuous interval).
+
+```{r sf_by_pre_4, echo=FALSE, fig.width = 8}
+
+plt[["SF by time Saline, TRH, GnRH, CCK8 Drug6 revpairwise"]] <- emmc %>% emm_inorder %>% 
+  ggplot(aes(x = interaction(contrast, Drug6, sep=", ", drop=TRUE), y = .value, fill = contrast)) %>%
+  my.stat_eye() +
+  geom_hline(yintercept=0, linetype="dashed", color="black") +
+  labs(title=myname, x="0-2 sec", y="AI, revpairwise")
+
+print(plt[["SF by time Saline, TRH, GnRH, CCK8 Drug6 revpairwise"]])
+
+```
+
+
+# Editable PowerPoint plots generated...
+
+```{r pptx, message=TRUE, warning=TRUE, include=FALSE, results='hide'}
+
+myname <- "SF span=0.4 0-2 CI AI Saline, TRH, GnRH, CCK8"
+
+doc <- read_pptx()
+
+for(nm in names(plt)) {
+  doc <- doc %>%
+    add_slide(layout = "Title and Content", master = "Office Theme") %>%
+    ph_with(value = rvg::dml(ggobj = plt[[nm]]),
+          location = ph_location_type(type = "body"
+                                      #, width=S_width, height=S_height
+                                      ),
+          bg = "transparent" ) %>%
+    ph_with(value = nm,
+          location = ph_location_type(type = "title") )
+}
+doc %>% print(target = paste0(myname,".pptx"))
+
+```

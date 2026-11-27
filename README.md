@@ -7,6 +7,7 @@ R analyses of hindlimb postural asymmetry following administration of GnRH, TRH,
 - [Features](#features)
 - [Installation](#installation)
 - [Usage](#usage)
+  - [Stretching Force (SF)](#stretching-force-sf)
 - [Project Structure](#project-structure)
 - [Methods & Scripts](#methods--scripts)
 - [Results & Outputs](#results--outputs)
@@ -54,14 +55,38 @@ The analyses were developed with **R 4.4.3** on **Ubuntu 24.04.2 LTS**, using **
 
 Both reports read the `formatted` worksheet from `data/GnRH_TRH_CCK_Stat_25 04 10.xlsx`, with baseline (0 min) and 180-minute measurements for the saline, GnRH, TRH, and CCK-8 groups. Fitted model files are saved under `rds/task_1/pas/` and `rds/task_1/mpa/`.
 
+### Stretching Force (SF)
+
+Open the `.Rproj` file from the project root in RStudio. In the **Knit** menu, select **Knit Directory → Document Directory**. Knit then resolves relative paths from the folder containing each `.Rmd`. You can keep the project open at its root throughout the workflow.
+
+1. Open [`SF/report_SF_preprocess.Rmd`](SF/report_SF_preprocess.Rmd) and select **Knit**. Knit uses `SF/` as the working directory. When loading Excel inputs, preprocessing reads `data/SF-stat/*-ForceValues.xlsx` and the `formatted` worksheet in `data/GnRH_TRH_CCK_Stat_25 04 10.xlsx`.
+2. Then open and knit [`report_SF_dw.Rmd`](SF/task_1/report_SF_dw.Rmd) and [`report_SF_AI.Rmd`](SF/task_1/report_SF_AI.Rmd). Knit uses `SF/task_1/` as the working directory for both reports. They use `SF Sp 0-1 0.4-1 1-2 0-2 0.4-2 loess(symmetric span0.4)_rats.RData`, which preprocessing saves in `SF/`. `dW` is the difference in mechanical work between the left and right limbs. `AI` is the base-2 logarithm of the left-to-right work ratio. Ensure that `rds/sf/` exists under the project root before running the reports. Their `dir.create()` calls create only the individual model directories.
+
+
+`data/SF-stat/` currently contains 55 `*-ForceValues.xlsx` workbooks. In the Excel-loading branch, `TEST_NUM_FILES <- 53` sets the expected number of distinct `RatID` values. The check only prints `53 - OK` when the count matches. Processing continues with all matching workbooks regardless of the count. Confirm the historical input set before running the reports.
+
+The reports `SF/report_SF_AI.Rmd` and `SF/report_SF_V.Rmd` cover other experimental groups. For the current `AI` analysis, use [`SF/task_1/report_SF_AI.Rmd`](SF/task_1/report_SF_AI.Rmd).
+
 ## Project Structure
 
 ```text
 data/
   GnRH_TRH_CCK_Stat_25 04 10.xlsx    # Input data
+  SF-stat/
+    *-ForceValues.xlsx              # Original Stretching Force recordings
 task_1/
   report_PAS.rmd                      # Signed postural asymmetry analysis
   report_MPA.rmd                      # Absolute postural asymmetry analysis
+task_2/
+  report_PAS.rmd
+  report_MPA.rmd
+SF/
+  report_SF_preprocess.Rmd            # SF preprocessing
+  report_SF_AI.Rmd                    # AI for other experimental groups
+  report_SF_V.Rmd                     # Variance analysis for other experimental groups
+  task_1/
+    report_SF_dw.Rmd                  # Difference in mechanical work
+    report_SF_AI.Rmd                  # Log ratio of mechanical work
 BayesianPValue.R                      # Shared R packages and reporting functions
 GnRH_TRH_CCK_Stat_25 04 10.Rproj      # RStudio project
 .gitignore
