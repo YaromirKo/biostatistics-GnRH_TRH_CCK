@@ -1,5 +1,7 @@
 # Hypothalamic asymmetry in hemisphere-specific neuroendocrine signaling
 
+[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24365915.svg)](https://doi.org/10.5281/zenodo.24365915)
+
 R analyses of hindlimb postural asymmetry following administration of GnRH, TRH, and CCK-8, supporting the study *Hypothalamic asymmetry in hemisphere-specific neuroendocrine signaling*.
 
 ## Table of Contents
@@ -11,6 +13,7 @@ R analyses of hindlimb postural asymmetry following administration of GnRH, TRH,
 - [Project Structure](#project-structure)
 - [Methods & Scripts](#methods--scripts)
 - [Results & Outputs](#results--outputs)
+- [Figure 7 - Source Data and Reproducibility](#figure-7---source-data-and-reproducibility)
 - [Contributing](#contributing)
 - [License](#license)
 - [Citation](#citation)
@@ -87,9 +90,11 @@ SF/
   task_1/
     report_SF_dw.Rmd                  # Difference in mechanical work
     report_SF_AI.Rmd                  # Log ratio of mechanical work
+references/figure_7/                  # Historical report and presentations
 BayesianPValue.R                      # Shared R packages and reporting functions
 GnRH_TRH_CCK_Stat_25 04 10.Rproj      # RStudio project
 .gitignore
+FIGURE_7.md                           # Figure 7d and 7e workflow and provenance
 README.md
 LICENSE
 ```
@@ -97,7 +102,7 @@ LICENSE
 ## Methods & Scripts
 
 - **Data preprocessing:** Import Excel data with **readxl** and reshape measurements with **dplyr** and **tidyr**.
-- **Model specification:** Fit Bayesian multilevel Student-t models with **brms** and Stan, including rat-level effects and treatment/time comparisons.
+- **Model specification:** Fit Bayesian multilevel models with **brms** and Stan, including rat-level effects and treatment/time comparisons. The principal PAS and MPA models use Student-t response distributions. The stretching-resistance model underlying Figure 7d uses a Gaussian response distribution.
 - **Posterior analysis:** Examine predictive checks and MCMC diagnostics; summarize estimated marginal means, contrasts, credible intervals, and P-values using **emmeans** and supporting functions.
 - **Visualization:** Generate plots with **ggplot2**, **tidybayes**, **cowplot**, and **patchwork**.
 
@@ -110,6 +115,15 @@ The R Markdown reports produce:
 - **Reports:** HTML or Word documents containing analysis results, figures, and statistical tables.
 - **Figures:** Plots within the reports and editable PowerPoint (`.pptx`) slides generated using **officer** and **rvg**.
 - **Model files:** Saved Bayesian model fits (`.rds`) under `rds/task_1/pas/` and `rds/task_1/mpa/`.
+
+## Figure 7 - Source Data and Reproducibility
+
+- [Original stretching-force measurements](data/SF-stat/)
+- [Experimental metadata and postural asymmetry measurements](data/GnRH_TRH_CCK_Stat_25%2004%2010.xlsx)
+- [Stretching-force analysis workflow](SF/)
+- Figure 7d historical [analysis report](references/figure_7/report_SF_dw.docx) and [reference presentation](references/figure_7/SF_dW_25%2004%2020%20GB.pptx)
+- Figure 7e [reference presentation documenting the experiments](references/figure_7/GnRHTRH-Fig20250411.pptx)
+- [Workflow instructions and panel provenance](FIGURE_7.md)
 
 ## Contributing
 
@@ -126,7 +140,7 @@ This project is licensed under the **MIT License**. See [LICENSE](LICENSE) for d
 
 If you use the analysis code, please cite:
 
-> Kobikov, Y. & Bakalkin, G. *Hypothalamic asymmetry in hemisphere-specific neuroendocrine signaling*. Zenodo. https://doi.org/10.5281/zenodo.24365915 (2026).
+> Kobikov, Y., & Bakalkin, G. (2026). *Hypothalamic asymmetry in hemisphere-specific neuroendocrine signaling*. Zenodo. https://doi.org/10.5281/zenodo.24365915
 
 Software reference:
 

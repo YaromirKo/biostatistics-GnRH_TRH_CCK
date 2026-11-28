@@ -65,3 +65,8 @@ rsconnect/
 *.docx
 *.png
 *.Rdata
+
+# Archived reference materials for Figure 7
+!references/figure_7/report_SF_dw.docx
+!references/figure_7/SF_dW_25 04 20 GB.pptx
+!references/figure_7/GnRHTRH-Fig20250411.pptx
