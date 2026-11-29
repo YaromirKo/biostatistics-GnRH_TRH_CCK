@@ -51,3 +51,5 @@ The table links each experiment to its stretching-force workbook and lists the s
 | TRH | [SDU-474](data/SF-stat/SDU474-ForceValues.xlsx) | 1 ng/5 µL | 23 | Measurement 1 | Measurement 3 |
 
 In each workbook, worksheets `F001`–`F003` contain the baseline replicates and `F007`–`F009` contain the 60-minute replicates. Each worksheet contains 201 time points over the 0–2 second stretching interval.
+
+The archived traces are consistent with pointwise averages of the three technical replicates for each hindlimb.
