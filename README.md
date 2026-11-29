@@ -60,12 +60,14 @@ Both reports read the `formatted` worksheet from `data/GnRH_TRH_CCK_Stat_25 04 1
 
 ### Stretching Force (SF)
 
-Open the `.Rproj` file from the project root in RStudio. In the **Knit** menu, select **Knit Directory → Document Directory**. Knit then resolves relative paths from the folder containing each `.Rmd`. You can keep the project open at its root throughout the workflow.
+Open the `.Rproj` file from the project root in RStudio. In the **Knit** menu, select **Knit Directory ->Document Directory**. Knit then resolves relative paths from the folder containing each `.Rmd`. You can keep the project open at its root throughout the workflow.
 
 1. Open [`SF/report_SF_preprocess.Rmd`](SF/report_SF_preprocess.Rmd) and select **Knit**. Knit uses `SF/` as the working directory. When loading Excel inputs, preprocessing reads `data/SF-stat/*-ForceValues.xlsx` and the `formatted` worksheet in `data/GnRH_TRH_CCK_Stat_25 04 10.xlsx`.
 2. Then open and knit [`report_SF_dw.Rmd`](SF/task_1/report_SF_dw.Rmd) and [`report_SF_AI.Rmd`](SF/task_1/report_SF_AI.Rmd). Knit uses `SF/task_1/` as the working directory for both reports. They use `SF Sp 0-1 0.4-1 1-2 0-2 0.4-2 loess(symmetric span0.4)_rats.RData`, which preprocessing saves in `SF/`. `dW` is the difference in mechanical work between the left and right limbs. `AI` is the base-2 logarithm of the left-to-right work ratio. Ensure that `rds/sf/` exists under the project root before running the reports. Their `dir.create()` calls create only the individual model directories.
 
-The repository preserves 55 original stretching-force workbooks. Of these, 53 have matching entries in the `formatted` worksheet. SDU-454 and SDU-489 are additional experimental records without matching annotations in that worksheet. `TEST_NUM_FILES <- 53` is a diagnostic that prints `53 - OK` when the import contains 53 distinct animal identifiers. To reproduce the historical input set, use a separate working copy with the 53 annotated force workbooks.
+When preprocessing reads from Excel, it imports all 55 original stretching-force workbooks. Of these, 53 animals have matching experimental annotations in the `formatted` worksheet. SDU-454 and SDU-489 lack treatment-group annotations. `TEST_NUM_FILES <- 53` is a diagnostic that prints `53 - OK` when the import contains 53 distinct animal identifiers.
+
+During model fitting, `brms` excludes observations with a missing treatment-group predictor (`Drug6`). Unannotated recordings may still appear in descriptive outputs. Use the complete workbook inventory as supplied.
 
 The historical Figure 7d model included 53 animals. The manuscript panel displays four groups comprising 41 animals. The other 12 animals in the model received TRH at 0.1 or 10 ng/rat. Supplementary Table S18 reports the group and dose-specific sample sizes for the displayed groups.
 
