@@ -2,7 +2,7 @@
 
 [![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24365915.svg)](https://doi.org/10.5281/zenodo.24365915)
 
-R analyses of hindlimb postural asymmetry following administration of GnRH, TRH, and CCK-8, supporting the study *Hypothalamic asymmetry in hemisphere-specific neuroendocrine signaling*.
+R workflows for the analysis of hindlimb postural asymmetry and stretching resistance following the administration of GnRH, TRH, and CCK-8, supporting the study *Hypothalamic asymmetry in hemisphere-specific neuroendocrine signaling*.
 
 ## Table of Contents
 
@@ -65,8 +65,9 @@ Open the `.Rproj` file from the project root in RStudio. In the **Knit** menu, s
 1. Open [`SF/report_SF_preprocess.Rmd`](SF/report_SF_preprocess.Rmd) and select **Knit**. Knit uses `SF/` as the working directory. When loading Excel inputs, preprocessing reads `data/SF-stat/*-ForceValues.xlsx` and the `formatted` worksheet in `data/GnRH_TRH_CCK_Stat_25 04 10.xlsx`.
 2. Then open and knit [`report_SF_dw.Rmd`](SF/task_1/report_SF_dw.Rmd) and [`report_SF_AI.Rmd`](SF/task_1/report_SF_AI.Rmd). Knit uses `SF/task_1/` as the working directory for both reports. They use `SF Sp 0-1 0.4-1 1-2 0-2 0.4-2 loess(symmetric span0.4)_rats.RData`, which preprocessing saves in `SF/`. `dW` is the difference in mechanical work between the left and right limbs. `AI` is the base-2 logarithm of the left-to-right work ratio. Ensure that `rds/sf/` exists under the project root before running the reports. Their `dir.create()` calls create only the individual model directories.
 
+The repository preserves 55 original stretching-force workbooks. Of these, 53 have matching entries in the `formatted` worksheet. SDU-454 and SDU-489 are additional experimental records without matching annotations in that worksheet. `TEST_NUM_FILES <- 53` is a diagnostic that prints `53 - OK` when the import contains 53 distinct animal identifiers. To reproduce the historical input set, use a separate working copy with the 53 annotated force workbooks.
 
-`data/SF-stat/` currently contains 55 `*-ForceValues.xlsx` workbooks. In the Excel-loading branch, `TEST_NUM_FILES <- 53` sets the expected number of distinct `RatID` values. The check only prints `53 - OK` when the count matches. Processing continues with all matching workbooks regardless of the count. Confirm the historical input set before running the reports.
+The historical Figure 7d model included 53 animals. The manuscript panel displays four groups comprising 41 animals. The other 12 animals in the model received TRH at 0.1 or 10 ng/rat. Supplementary Table S18 reports the group and dose-specific sample sizes for the displayed groups.
 
 The reports `SF/report_SF_AI.Rmd` and `SF/report_SF_V.Rmd` cover other experimental groups. For the current `AI` analysis, use [`SF/task_1/report_SF_AI.Rmd`](SF/task_1/report_SF_AI.Rmd).
 
@@ -118,12 +119,12 @@ The R Markdown reports produce:
 
 ## Figure 7 - Source Data and Reproducibility
 
-- [Original stretching-force measurements](data/SF-stat/)
-- [Experimental metadata and postural asymmetry measurements](data/GnRH_TRH_CCK_Stat_25%2004%2010.xlsx)
-- [Stretching-force analysis workflow](SF/)
-- Figure 7d historical [analysis report](references/figure_7/report_SF_dw.docx) and [reference presentation](references/figure_7/SF_dW_25%2004%2020%20GB.pptx)
-- Figure 7e [reference presentation documenting the experiments](references/figure_7/GnRHTRH-Fig20250411.pptx)
-- [Workflow instructions and panel provenance](FIGURE_7.md)
+- Original numerical recordings are available in the [stretching-force workbooks](data/SF-stat/).
+- Experimental annotations are stored in the `formatted` worksheet of the [metadata and postural asymmetry workbook](data/GnRH_TRH_CCK_Stat_25%2004%2010.xlsx).
+- The [stretching-force workflow](SF/) contains the preprocessing and analysis code.
+- The Figure 7d [analysis report](references/figure_7/report_SF_dw.docx) and [reference presentation](references/figure_7/SF_dW_25%2004%2020%20GB.pptx) contain historical analysis outputs. The Figure 7e [reference presentation](references/figure_7/GnRHTRH-Fig20250411.pptx) documents the experiments and archived traces.
+
+The report and presentations serve as archival references for tracing the selected outputs used to assemble the final manuscript panels. The original workbooks, metadata, and code support independent reanalysis. See [Figure 7 workflow instructions and panel provenance](FIGURE_7.md).
 
 ## Contributing
 
