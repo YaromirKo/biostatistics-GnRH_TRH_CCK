@@ -1,6 +1,6 @@
 # Hypothalamic asymmetry in hemisphere-specific neuroendocrine signaling
 
-[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24365915.svg)](https://doi.org/10.5281/zenodo.24365915)
+[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24679693.svg)](https://doi.org/10.5281/zenodo.24679693)
 
 R workflows for the analysis of hindlimb postural asymmetry and stretching resistance following the administration of GnRH, TRH, and CCK-8, supporting the study *Hypothalamic asymmetry in hemisphere-specific neuroendocrine signaling*.
 
@@ -143,7 +143,7 @@ This project is licensed under the **MIT License**. See [LICENSE](LICENSE) for d
 
 If you use the analysis code, please cite:
 
-> Kobikov, Y., & Bakalkin, G. (2026). *Hypothalamic asymmetry in hemisphere-specific neuroendocrine signaling*. Zenodo. https://doi.org/10.5281/zenodo.24365915
+> Kobikov, Y. & Bakalkin, G. *Hypothalamic asymmetry in hemisphere-specific neuroendocrine signaling*. Version f3ba621. Zenodo. https://doi.org/10.5281/zenodo.24679693 (2026).
 
 Software reference:
 
